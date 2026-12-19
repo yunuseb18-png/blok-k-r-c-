@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#eff4e8" />
+    <meta name="description" content="Klavye veya dokunmatik kontrollerle tuğlaları kır." />
+    <title>Blok Kırıcı — Mini Arcade</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="arcade-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Blok Kırıcı ana sayfa"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>mini arcade</a>
+        <div class="topbar-actions">
+          <span class="game-status" id="game-status" aria-live="polite">Hazır</span>
+          <button class="button button-dark" id="new-game" type="button">Yeni oyun</button>
+        </div>
+      </header>
+
+      <section class="game-heading" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">01 / ARCADE</p>
+          <h1 id="page-title">Blok Kırıcı<span>.</span></h1>
+        </div>
+        <p class="heading-note">Topu düşürme. Hepsini temizle.</p>
+      </section>
+
+      <section class="game-layout" aria-label="Blok kırma oyunu">
+        <div class="play-area">
+          <div class="stage" id="stage">
+            <canvas id="game-canvas" width="960" height="600" tabindex="0" aria-label="Blok Kırıcı oyun alanı. Raketini ok tuşlarıyla veya dokunarak hareket ettir. Boşluk tuşuyla topu fırlat.">
+              Bu oyun için canvas destekli güncel bir tarayıcı gerekir.
+            </canvas>
+            <div class="game-overlay" id="game-overlay">
+              <div class="overlay-content">
+                <span class="overlay-kicker" id="overlay-kicker">HAZIR MISIN?</span>
+                <h2 id="overlay-title">İlk top sende.</h2>
+                <p id="overlay-copy">Topu fırlat ve raketi altında tut.</p>
+                <button class="button button-lime" id="overlay-action" type="button">Oyuna başla <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="stage-caption">
+            <span><span class="live-dot" aria-hidden="true"></span> <span id="stage-message">Topu fırlatmaya hazır</span></span>
+            <button class="text-button" id="pause-game" type="button" disabled>Duraklat</button>
+          </div>
+        </div>
+
+        <aside class="side-panel" aria-label="Oyun bilgileri ve kontroller">
+          <div class="score-block">
+            <span class="panel-label">SKOR</span>
+            <strong class="score-value" id="score">0000</strong>
+          </div>
+          <div class="stats-row">
+            <div class="stat-item"><span class="panel-label">CAN</span><strong id="lives">3</strong></div>
+            <div class="stat-item"><span class="panel-label">SEVİYE</span><strong id="level">01</strong></div>
+            <div class="stat-item"><span class="panel-label">TUĞLA</span><strong id="brick-count">40</strong></div>
+          </div>
+          <div class="controls-block">
+            <span class="panel-label">KONTROLLER</span>
+            <ul class="control-list">
+              <li><span>Raket</span><kbd>←</kbd><kbd>→</kbd></li>
+              <li><span>Topu fırlat</span><kbd>Space</kbd></li>
+              <li><span>Duraklat</span><kbd>P</kbd></li>
+              <li><span>Tekrar başlat</span><kbd>R</kbd></li>
+            </ul>
+            <p class="touch-hint">Dokunmatik ekranda raketi sürükle.</p>
+          </div>
+          <p class="panel-footnote">Bir top, üç can. Devam et.</p>
+        </aside>
+      </section>
+
+      <footer class="page-footer">
+        <span>MINI ARCADE <span class="footer-divider">/</span> 001</span>
+        <span>Ses kapalı · Odak oyunda</span>
+      </footer>
+    </main>
+  </body>
+</html>
