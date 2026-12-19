@@ -9,6 +9,8 @@ const overlayCopy = document.querySelector("#overlay-copy");
 const overlayAction = document.querySelector("#overlay-action");
 const newGameButton = document.querySelector("#new-game");
 const pauseButton = document.querySelector("#pause-game");
+const leftControl = document.querySelector("#move-left");
+const rightControl = document.querySelector("#move-right");
 const gameStatus = document.querySelector("#game-status");
 const stageMessage = document.querySelector("#stage-message");
 const scoreDisplay = document.querySelector("#score");
@@ -19,7 +21,7 @@ const brickCountDisplay = document.querySelector("#brick-count");
 const WORLD = { width: 960, height: 600 };
 const BRICK_COLORS = ["#ff765e", "#f6bb56", "#73c9c0", "#a5cf65", "#b3a5e0"];
 const keysDown = new Set();
-const paddle = { x: WORLD.width / 2, y: 548, width: 132, height: 15, speed: 610 };
+const paddle = { x: WORLD.width / 2, y: WORLD.height - 52, width: 132, height: 15, speed: 610 };
 const ball = { x: WORLD.width / 2, y: 524, radius: 9, vx: 130, vy: -360, speed: 383 };
 
 let bricks = [];
@@ -27,6 +29,7 @@ let score = 0;
 let lives = 3;
 let level = 1;
 let gameState = "ready";
+let restartAfterLoss = false;
 let lastFrameTime = 0;
 
 function makeBricks() {
@@ -66,7 +69,11 @@ function setState(nextState, message) {
   const isPaused = nextState === "paused";
   overlay.hidden = isPlaying;
   pauseButton.disabled = !isPlaying && !isPaused;
-  pauseButton.textContent = isPaused ? "Devam et" : "Duraklat";
+  pauseButton.textContent = isPaused ? "▶" : "Ⅱ";
+  pauseButton.setAttribute("aria-label", isPaused ? "Devam et" : "Duraklat");
+  pauseButton.title = isPaused ? "Devam et" : "Duraklat";
+  pauseButton.setAttribute("aria-label", isPaused ? "Devam et" : "Duraklat");
+  pauseButton.title = isPaused ? "Devam et" : "Duraklat";
   gameStatus.textContent = {
     ready: "Hazır",
     playing: "Oyunda",
@@ -77,10 +84,14 @@ function setState(nextState, message) {
   stageMessage.textContent = message;
 
   if (nextState === "ready") {
-    overlayKicker.textContent = "HAZIR MISIN?";
-    overlayTitle.textContent = "İlk top sende.";
-    overlayCopy.textContent = message;
-    overlayAction.innerHTML = "Oyuna başla <span aria-hidden=\"true\">→</span>";
+    overlayKicker.textContent = restartAfterLoss ? "YENİ TUR" : "HAZIR MISIN?";
+    overlayTitle.textContent = restartAfterLoss ? "Baştan başlayalım." : "İlk top sende.";
+    overlayCopy.textContent = restartAfterLoss
+      ? "Yeni oyun skorunu ve tuğlaları sıfırlar."
+      : message;
+    overlayAction.innerHTML = restartAfterLoss
+      ? "Yeni oyuna başla <span aria-hidden=\"true\">→</span>"
+      : "Oyuna başla <span aria-hidden=\"true\">→</span>";
   } else if (isPaused) {
     overlayKicker.textContent = "KISA BİR MOLA";
     overlayTitle.textContent = "Oyun durdu.";
@@ -118,12 +129,14 @@ function newGame() {
   score = 0;
   lives = 3;
   level = 1;
+  restartAfterLoss = false;
   startLevel();
   canvas.focus({ preventScroll: true });
 }
 
 function launchBall() {
   if (gameState === "ready") {
+    if (restartAfterLoss) newGame();
     setState("playing", "Raketini hareket ettir");
   } else if (gameState === "paused") {
     setState("playing", "Raketini hareket ettir");
@@ -232,6 +245,7 @@ function update(deltaTime) {
       if (lives <= 0) {
         setState("lost", "Üç canını da kullandın");
       } else {
+        restartAfterLoss = true;
         resetBall();
         setState("ready", `Top kaçtı. Kalan can: ${lives}`);
       }
@@ -303,6 +317,10 @@ function frame(timestamp) {
 
 function resizeCanvas() {
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const previousHeight = WORLD.height;
+  WORLD.height = window.matchMedia("(max-width: 700px) and (orientation: portrait)").matches ? 1280 : 600;
+  paddle.y = WORLD.height - 52;
+  if (previousHeight !== WORLD.height && gameState === "ready") resetBall();
   canvas.width = Math.round(WORLD.width * pixelRatio);
   canvas.height = Math.round(WORLD.height * pixelRatio);
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -310,15 +328,15 @@ function resizeCanvas() {
 
 window.addEventListener("keydown", (event) => {
   if (["ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
-  const key = event.key.toLowerCase();
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   keysDown.add(key === " " ? "Space" : key);
-  if (key === " " || key === "spacebar") launchBall();
+  if (key === " " || key === "Spacebar") launchBall();
   if (key === "p") togglePause();
   if (key === "r") newGame();
 });
 
 window.addEventListener("keyup", (event) => {
-  const key = event.key.toLowerCase();
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   keysDown.delete(key === " " ? "Space" : key);
 });
 
@@ -331,6 +349,16 @@ canvas.addEventListener("pointerdown", (event) => {
 overlayAction.addEventListener("click", launchBall);
 newGameButton.addEventListener("click", newGame);
 pauseButton.addEventListener("click", togglePause);
+for (const [button, key] of [[leftControl, "ArrowLeft"], [rightControl, "ArrowRight"]]) {
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    keysDown.add(key);
+  });
+  for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    button.addEventListener(eventName, () => keysDown.delete(key));
+  }
+}
 window.addEventListener("resize", resizeCanvas);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && gameState === "playing") togglePause();
